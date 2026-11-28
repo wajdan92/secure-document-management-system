@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% from "_macros.html" import file_badge, icon %}
+{% block title %}{{ name }}{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url_for('docs.dashboard') }}">{{ icon('arrow-left') }} Documents</a>
+</nav>
+
+<header class="doc-head">
+  <div class="doc-head-main">
+    {{ file_badge(name, 'file-badge-lg') }}
+    <div class="doc-head-text">
+      <h1>{{ name }}</h1>
+      <p class="doc-head-meta">
+        <span>Owned by <strong>{{ owner_name }}</strong></span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span>{{ doc.size|filesize }}</span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span>Version {{ doc.version }}</span>
+        <span class="dot" aria-hidden="true">·</span>
+        <span title="{{ doc.updated_at|dt }}">Updated {{ doc.updated_at|ago }}</span>
+      </p>
+    </div>
+  </div>
+  <div class="doc-head-actions">
+    {% if can['verify'] %}<a class="btn btn-ghost" href="{{ url_for('docs.verify', doc_id=doc.id) }}">{{ icon('shield-check') }} Verify integrity</a>{% endif %}
+    {% if can['download'] %}<a class="btn btn-primary" href="{{ url_for('docs.download', doc_id=doc.id) }}">{{ icon('download') }} Download</a>{% endif %}
+  </div>
+</header>
+
+<div class="detail-grid">
+  <div class="detail-main">
+
+    <section class="panel">
+      <div class="panel-head"><h2>Security</h2><p>How this document is protected</p></div>
+      <ul class="sec-list">
+        <li>
+          <span class="sec-icon sec-blue">{{ icon('lock') }}</span>
+          <div>
+            <strong>Encrypted at rest</strong>
+            <span>AES-256-GCM with a key unique to this document. The key is wrapped (RSA-OAEP) for {{ key_holders }} {{ 'person' if key_holders == 1 else 'people' }} only.</span>
+          </div>
+          <span class="pill pill-green">{{ icon('check') }} Active</span>
+        </li>
+        <li>
+          <span class="sec-icon sec-violet">{{ icon('pen') }}</span>
+          <div>
+            <strong>Digitally signed</strong>
+            <span>Version {{ doc.version }} was signed with RSA-PSS by <strong>{{ signer_name }}</strong> on {{ doc.updated_at|dt }}.</span>
+          </div>
+        </li>
+        <li class="sec-hash">
+          <span class="sec-icon sec-teal">{{ icon('hash') }}</span>
+          <div>
+            <strong>SHA-512 fingerprint</strong>
+            <span>Of the encrypted file as stored. Any change to the stored file changes this value.</span>
+            <code class="hash-box">{{ doc.blob_sha512 }}</code>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    {% if can['update'] %}
+    <section class="panel upload-panel">
+      <div class="panel-head panel-head-flush"><h2>Upload a new version</h2><p>The new file replaces version {{ doc.version }}, is encrypted with this document's key and signed by you.</p></div>
+      <form method="post" action="{{ url_for('docs.update', doc_id=doc.id) }}" enctype="multipart/form-data" id="upload-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="dropzone dropzone-compact" id="dropzone" for="file-input">
+          <input type="file" name="file" id="file-input" class="visually-hidden" required data-max="{{ max_upload }}">
+          <span class="dz-icon" aria-hidden="true">{{ icon('upload') }}</span>
+          <span class="dz-empty">
+            <span class="dz-title">Drop the new version here or <span class="dz-browse">browse</span></span>
+            <span class="dz-sub">Up to {{ max_upload|filesize }}</span>
+          </span>
+          <span class="dz-file" hidden><span class="dz-title" id="dz-name"></span><span class="dz-sub" id="dz-size"></span></span>
+        </label>
+        <div class="upload-actions">
+          <p class="upload-error" id="upload-error" role="alert" hidden></p>
+          <button type="button" class="btn btn-ghost" id="upload-clear" hidden>Remove</button>
+          <button type="submit" class="btn btn-primary" id="upload-submit" disabled>
+            <span class="btn-label">{{ icon('upload') }} Save as version {{ doc.version + 1 }}</span>
+            <span class="btn-loading" aria-hidden="true"><span class="spinner"></span>Encrypting…</span>
+          </button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    {% if can['delete'] %}
+    <section class="panel danger-panel">
+      <div class="panel-head"><h2>Delete document</h2><p>Permanently removes the encrypted file and destroys every copy of its key. This cannot be undone.</p></div>
+      <form method="post" action="{{ url_for('docs.delete', doc_id=doc.id) }}" class="danger-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="check-row"><input type="checkbox" required> I understand this document cannot be recovered</label>
+        <button class="btn btn-danger">{{ icon('trash') }} Delete document</button>
+      </form>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="detail-side">
+    {% if can['share'] %}
+    <section class="panel">
+      <div class="panel-head"><h2>People with access</h2><p>Only people listed here hold a key to this document.</p></div>
+
+      <form method="post" action="{{ url_for('docs.share', doc_id=doc.id) }}" class="share-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="form-label" for="share-user">Share with</label>
+        <input class="form-input" id="share-user" name="username" placeholder="Username" required autocomplete="off" autocapitalize="none" spellcheck="false">
+        <div class="share-row">
+          <div>
+            <label class="form-label" for="share-role">Role</label>
+            <select class="form-input" id="share-role" name="role">
+              <option value="viewer">Viewer: can read</option>
+              <option value="editor">Editor: can read and upload versions</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="share-exp">Access expires</label>
+            <select class="form-input" id="share-exp" name="expires_days">
+              <option value="">Never</option>
+              <option value="1">After 1 day</option>
+              <option value="7">After 7 days</option>
+              <option value="30">After 30 days</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block">{{ icon('user-plus') }} Share</button>
+      </form>
+
+      <ul class="people">
+      {% for gr in grants %}
+        <li>
+          <span class="avatar" aria-hidden="true">{{ gr.username[:1]|upper }}</span>
+          <div class="people-text">
+            <span class="people-name">{{ gr.username }}{% if gr.user_id == g.user.id %} <span class="muted-inline">(you)</span>{% endif %}</span>
+            <span class="people-meta">
+              {% if gr.role == 'owner' %}Owner
+              {% elif gr.expires_at and gr.expires_at < now %}<span class="text-red">Access expired {{ gr.expires_at|dt }}</span>
+              {% elif gr.expires_at %}Expires {{ gr.expires_at|dt }}
+              {% else %}Added {{ gr.granted_at|ago }}{% endif %}
+            </span>
+          </div>
+          <span class="pill pill-{{ {'owner':'blue','editor':'violet','viewer':'teal'}[gr.role] }}">{{ gr.role|capitalize }}</span>
+          {% if gr.role != 'owner' %}
+          <form method="post" action="{{ url_for('docs.revoke', doc_id=doc.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="user_id" value="{{ gr.user_id }}">
+            <button class="icon-btn icon-btn-danger" title="Revoke access for {{ gr.username }}" aria-label="Revoke access for {{ gr.username }}">{{ icon('x') }}</button>
+          </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+      <p class="side-note">{{ icon('refresh') }} Revoking access also re-encrypts the document with a new key, so an old key is useless.</p>
+    </section>
+    {% else %}
+    <section class="panel">
+      <div class="panel-head"><h2>Your access</h2></div>
+      <div class="access-card">
+        <span class="pill pill-{{ 'violet' if perm.role == 'editor' else 'teal' }} pill-lg">{{ perm.role|capitalize }}</span>
+        <p>Shared with you by <strong>{{ granted_by or owner_name }}</strong> {{ perm.granted_at|ago }}.</p>
+        {% if perm.expires_at %}<p class="text-amber">{{ icon('clock') }} Your access expires {{ perm.expires_at|dt }}.</p>{% endif %}
+      </div>
+      <ul class="can-list">
+        <li class="yes">{{ icon('check') }} View and download</li>
+        <li class="yes">{{ icon('check') }} Verify integrity</li>
+        <li class="{{ 'yes' if can['update'] else 'no' }}">{{ icon('check' if can['update'] else 'x') }} Upload new versions</li>
+        <li class="no">{{ icon('x') }} Share with others</li>
+        <li class="no">{{ icon('x') }} Delete</li>
+      </ul>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <div class="panel-head"><h2>Details</h2></div>
+      <dl class="kv">
+        <dt>Document ID</dt><dd><code>{{ doc.id }}</code></dd>
+        <dt>Created</dt><dd>{{ doc.created_at|dt }}</dd>
+        <dt>Last updated</dt><dd>{{ doc.updated_at|dt }}</dd>
+        <dt>Your role</dt><dd>{{ perm.role|capitalize }}</dd>
+      </dl>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "auth_base.html" %}
+{% block title %}Sign in{% endblock %}
+
+{% block side %}
+<h2>Your confidential documents, encrypted and under your control.</h2>
+<p>Every file is encrypted before it touches storage. Only the people you choose hold a key.</p>
+<ul class="auth-features">
+  <li>
+    <span class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+    <div><strong>Encrypted at rest</strong><span>AES-256-GCM with a unique key per document</span></div>
+  </li>
+  <li>
+    <span class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11l2 2 3.5-3.5"/></svg></span>
+    <div><strong>Access you control</strong><span>Owner, editor and viewer roles with instant revocation</span></div>
+  </li>
+  <li>
+    <span class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg></span>
+    <div><strong>Tamper detection</strong><span>SHA-512 fingerprints and RSA-PSS signatures</span></div>
+  </li>
+  <li>
+    <span class="feat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+    <div><strong>Tamper-evident audit trail</strong><span>Every action recorded in an HMAC-chained log</span></div>
+  </li>
+</ul>
+{% endblock %}
+
+{% block card_header %}
+<h1>Sign in</h1>
+<p class="auth-sub">Enter your credentials to access your documents.</p>
+{% endblock %}
+
+{% block card %}
+<form method="post" class="auth-form" id="login-form" data-auth-form novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="field">
+    <label for="username">Username</label>
+    <div class="input-wrap">
+      <svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <input id="username" name="username" type="text" required autocomplete="username"
+             autocapitalize="none" spellcheck="false" maxlength="32"
+             value="{{ request.form.get('username', '') }}"
+             placeholder="e.g. alice" {% if not request.form.get('username') %}autofocus{% endif %}
+             data-required="Please enter your username.">
+    </div>
+    <p class="field-error" hidden></p>
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      <svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <input id="password" name="password" type="password" required autocomplete="current-password"
+             placeholder="Enter your password" {% if request.form.get('username') %}autofocus{% endif %}
+             data-required="Please enter your password." data-caps>
+      {% include "_pw_toggle.html" %}
+    </div>
+    {% include "_caps_warning.html" %}
+    <p class="field-error" hidden></p>
+  </div>
+
+  <button type="submit" class="btn-primary">
+    <span class="btn-label">Sign in</span>
+    <span class="btn-loading" aria-hidden="true"><span class="spinner"></span>Verifying…</span>
+  </button>
+</form>
+
+<p class="auth-switch">Don't have an account? <a href="{{ url_for('auth.register') }}">Create one</a></p>
+
+<div class="auth-note">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg>
+  <p>Your password also unlocks your private encryption key for this session only. It is never stored. After 5 failed attempts the account is locked for 15 minutes.</p>
+</div>
+{% endblock %}

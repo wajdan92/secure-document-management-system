@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Integrity scan{% endblock %}
+{% set bad = results|rejectattr('ok')|list %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Storage integrity scan</h1>
+    <p>Checks every stored file's SHA-512 fingerprint and its writer's RSA-PSS signature. No decryption key is needed, so documents stay unreadable to the administrator.</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('admin.integrity_scan') }}">{{ icon('refresh') }} Run again</a>
+</div>
+
+<section class="result-hero {{ 'result-ok' if not bad else 'result-bad' }}">
+  <span class="result-icon">{{ icon('shield-check' if not bad else 'shield-x') }}</span>
+  <div>
+    <h1>{% if not results %}No documents stored yet{% elif not bad %}All {{ results|length }} documents are intact{% else %}{{ bad|length }} of {{ results|length }} documents failed the check{% endif %}</h1>
+    <p>{% if bad %}The files below were modified outside the application. Their owners cannot download them until they are restored from backup.{% else %}No stored file has been changed outside the application.{% endif %}</p>
+  </div>
+</section>
+
+{% if results %}
+<section class="panel">
+  <div class="table-scroll">
+  <table class="data-table">
+    <thead><tr><th>Document ID</th><th>Owner</th><th class="num">Version</th><th>Fingerprint</th><th>Signature</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      {% set c = dict(r.checks) %}
+      <tr class="{{ 'row-alert' if not r.ok }}">
+        <td class="mono small">{{ r.doc.id }}</td>
+        <td><span class="user-cell"><span class="avatar avatar-sm" aria-hidden="true">{{ r.doc.owner_name[:1]|upper }}</span>{{ r.doc.owner_name }}</span></td>
+        <td class="num">{{ r.doc.version }}</td>
+        {% set present = c.get('Encrypted blob present in storage', False) %}
+        <td>{% if not present %}<span class="status status-red">File missing</span>
+            {% elif c.get('SHA-512 of stored blob matches recorded hash') %}<span class="status status-green">Matches</span>
+            {% else %}<span class="status status-red">Changed</span>{% endif %}</td>
+        <td>{% if not present %}<span class="muted">—</span>
+            {% elif c.get('RSA-PSS signature of last writer is valid') %}<span class="status status-green">Valid</span>
+            {% else %}<span class="status status-red">Invalid</span>{% endif %}</td>
+        <td>{% if r.ok %}<span class="pill pill-green">{{ icon('check') }} Intact</span>{% else %}<span class="pill pill-red">{{ icon('x') }} Tampered</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

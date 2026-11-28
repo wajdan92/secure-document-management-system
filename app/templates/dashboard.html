@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block head %}<script src="{{ url_for('static', filename='dashboard.js') }}" defer></script>{% endblock %}
+
+{% macro file_badge(name) -%}
+{% set kind = name|filekind %}
+<span class="file-badge file-{{ kind[1] }}" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+  <span>{{ kind[0] }}</span>
+</span>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Documents</h1>
+    <p>Welcome back, <strong>{{ g.user.username }}</strong>. Everything here is encrypted at rest.</p>
+  </div>
+</div>
+
+<section class="stats" aria-label="Summary">
+  <div class="stat">
+    <span class="stat-icon stat-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+    <div><span class="stat-value">{{ stats.owned }}</span><span class="stat-label">My documents</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat-icon stat-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></span>
+    <div><span class="stat-value">{{ stats.shared }}</span><span class="stat-label">Shared with me</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat-icon stat-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg></span>
+    <div><span class="stat-value">{{ stats.people }}</span><span class="stat-label">People I share with</span></div>
+  </div>
+  <div class="stat">
+    <span class="stat-icon stat-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+    <div><span class="stat-value">{{ stats.storage|filesize }}</span><span class="stat-label">Encrypted storage used</span></div>
+  </div>
+</section>
+
+<section class="panel upload-panel">
+  <form method="post" action="{{ url_for('docs.upload') }}" enctype="multipart/form-data" id="upload-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="dropzone" id="dropzone" for="file-input">
+      <input type="file" name="file" id="file-input" class="visually-hidden" required data-max="{{ max_upload }}">
+      <span class="dz-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M20 16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3"/></svg>
+      </span>
+      <span class="dz-empty">
+        <span class="dz-title">Drop a file here or <span class="dz-browse">browse</span></span>
+        <span class="dz-sub">Encrypted with AES-256-GCM before it is stored · up to {{ max_upload|filesize }}</span>
+      </span>
+      <span class="dz-file" hidden>
+        <span class="dz-title" id="dz-name"></span>
+        <span class="dz-sub" id="dz-size"></span>
+      </span>
+    </label>
+    <div class="upload-actions">
+      <p class="upload-error" id="upload-error" role="alert" hidden></p>
+      <button type="button" class="btn btn-ghost" id="upload-clear" hidden>Remove</button>
+      <button type="submit" class="btn btn-primary" id="upload-submit" disabled>
+        <span class="btn-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Encrypt &amp; upload
+        </span>
+        <span class="btn-loading" aria-hidden="true"><span class="spinner"></span>Encrypting…</span>
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="panel docs-panel">
+  <div class="docs-toolbar">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab" aria-selected="true" aria-controls="tab-owned" id="tab-btn-owned">
+        Owned by me <span class="tab-count">{{ owned|length }}</span>
+      </button>
+      <button type="button" role="tab" class="tab" aria-selected="false" aria-controls="tab-shared" id="tab-btn-shared">
+        Shared with me <span class="tab-count">{{ shared|length }}</span>
+      </button>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="doc-search" placeholder="Search by name" aria-label="Search documents by name">
+    </div>
+  </div>
+
+  {# ---------------- owned ---------------- #}
+  <div role="tabpanel" id="tab-owned" aria-labelledby="tab-btn-owned" data-tabpanel>
+    {% if owned %}
+    <table class="doc-table">
+      <thead><tr><th>Name</th><th class="col-size">Size</th><th class="col-access">Access</th><th class="col-updated">Last updated</th><th class="col-actions"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for d in owned %}
+        <tr data-name="{{ d.name|lower }}">
+          <td>
+            <a class="doc-name" href="{{ url_for('docs.detail', doc_id=d.id) }}">
+              {{ file_badge(d.name) }}
+              <span class="doc-name-text"><span class="doc-title">{{ d.name }}</span><span class="doc-meta">Version {{ d.version }}</span></span>
+            </a>
+          </td>
+          <td class="col-size">{{ d.size|filesize }}</td>
+          <td class="col-access">
+            {% if d.share_count %}<span class="pill pill-blue">Shared with {{ d.share_count }}</span>
+            {% else %}<span class="pill pill-gray">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              Only me</span>{% endif %}
+          </td>
+          <td class="col-updated" title="{{ d.updated_at|dt }}">{{ d.updated_at|ago }}</td>
+          <td class="col-actions">
+            <a class="icon-btn" href="{{ url_for('docs.download', doc_id=d.id) }}" title="Download" aria-label="Download {{ d.name }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+            </a>
+            <a class="icon-btn" href="{{ url_for('docs.detail', doc_id=d.id) }}" title="Open" aria-label="Open {{ d.name }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="no-results" hidden>No documents match your search.</p>
+    {% else %}
+    <div class="empty">
+      <span class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg></span>
+      <h3>No documents yet</h3>
+      <p>Upload your first file above. It will be encrypted with its own key before it is stored.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ---------------- shared ---------------- #}
+  <div role="tabpanel" id="tab-shared" aria-labelledby="tab-btn-shared" data-tabpanel hidden>
+    {% if shared %}
+    <table class="doc-table">
+      <thead><tr><th>Name</th><th class="col-size">Size</th><th class="col-access">Owner · your role</th><th class="col-updated">Last updated</th><th class="col-actions"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for d in shared %}
+        <tr data-name="{{ d.name|lower }}">
+          <td>
+            <a class="doc-name" href="{{ url_for('docs.detail', doc_id=d.id) }}">
+              {{ file_badge(d.name) }}
+              <span class="doc-name-text"><span class="doc-title">{{ d.name }}</span>
+                <span class="doc-meta">Version {{ d.version }}{% if d.expires_at %} · access expires {{ d.expires_at|dt }}{% endif %}</span></span>
+            </a>
+          </td>
+          <td class="col-size">{{ d.size|filesize }}</td>
+          <td class="col-access">
+            <span class="owner"><span class="avatar avatar-sm" aria-hidden="true">{{ d.owner_name[:1]|upper }}</span>{{ d.owner_name }}</span>
+            <span class="pill pill-{{ 'violet' if d.my_role == 'editor' else 'teal' }}">{{ d.my_role|capitalize }}</span>
+          </td>
+          <td class="col-updated" title="{{ d.updated_at|dt }}">{{ d.updated_at|ago }}</td>
+          <td class="col-actions">
+            <a class="icon-btn" href="{{ url_for('docs.download', doc_id=d.id) }}" title="Download" aria-label="Download {{ d.name }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+            </a>
+            <a class="icon-btn" href="{{ url_for('docs.detail', doc_id=d.id) }}" title="Open" aria-label="Open {{ d.name }}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="no-results" hidden>No documents match your search.</p>
+    {% else %}
+    <div class="empty">
+      <span class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/></svg></span>
+      <h3>Nothing shared with you yet</h3>
+      <p>When someone shares a document with you, it will appear here with your role.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

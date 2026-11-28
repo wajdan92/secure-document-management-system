@@ -1,0 +1,24 @@
+=== STOLEN: instance/storage/*.bin ===
+76e074433d2deb155cfca35acb3c2e21.bin       84 bytes  first bytes: 4d92ce928214831cfb812cbfe42cb88723d2769ea86991c9  printable chars: 33%
+7d05e476e18dfbbb2fb42f9eea244cc3.bin       97 bytes  first bytes: 8c495ca028503f241427441027ae7e0218d80427cfe26154  printable chars: 42%
+d0568e5166063ef25b91ee20f3d94a31.bin  1200028 bytes  first bytes: eb0e03844a0be23dc83b370149cc98fc65cdfd69ab90f983  printable chars: 37%
+
+=== STOLEN: users table ===
+#1 admin      admin hash=$argon2id$v=19$m=65536,t=3,p=4$GtkOaJR...  encrypted private key: 1808 bytes
+#2 alice      user  hash=$argon2id$v=19$m=65536,t=3,p=4$3JtjgoU...  encrypted private key: 1808 bytes
+#3 bob        user  hash=$argon2id$v=19$m=65536,t=3,p=4$0NNLqKg...  encrypted private key: 1810 bytes
+#4 charlie    user  hash=$argon2id$v=19$m=65536,t=3,p=4$bLUUmBC...  encrypted private key: 1809 bytes
+
+=== STOLEN: documents table ===
+id=abd38f58-21ab-4a0c-afdc-6749a6ecdd30 owner=#2 size=69B v2 filename(ciphertext)=d352bde63a3d564f44dc0da57ab88211...
+id=affe720a-3bb2-4aa2-b3ff-d78aded3769b owner=#2 size=56B v1 filename(ciphertext)=c8b494bb468ac61a98449341ac84b202...
+id=ec94125d-6859-48de-869c-1d6c6d46b10c owner=#2 size=1200000B v1 filename(ciphertext)=bc7252b9eef7aeba9939fe9cee615b8b...
+
+=== STOLEN: permissions (who can access what) ===
+doc abd38f58... user #2 -> owner
+doc abd38f58... user #4 -> editor
+doc affe720a... user #2 -> owner
+doc ec94125d... user #2 -> owner
+
+CONCLUSION: contents, filenames, passwords, private keys and document keys are
+unreadable. Metadata (usernames, sizes, timestamps, sharing graph) is visible.

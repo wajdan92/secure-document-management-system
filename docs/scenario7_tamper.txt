@@ -1,0 +1,10 @@
+Target entry: #19 actor=bob action=ACCESS_DENIED outcome=denied
+UPDATE blocked: audit_log is append-only
+Target entry: #19 actor=bob action=ACCESS_DENIED outcome=denied
+Dropped append-only triggers (attacker has raw file access)
+Rewrote actor_name and outcome
+Triggers are re-created automatically on the next app start.
+Target entry: #22 actor=bob action=PRIVILEGE_DENIED outcome=denied
+Dropped append-only triggers (attacker has raw file access)
+Deleted the record
+Triggers are re-created automatically on the next app start.

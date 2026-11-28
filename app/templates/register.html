@@ -1,0 +1,106 @@
+{% extends "auth_base.html" %}
+{% block title %}Create account{% endblock %}
+
+{% block side %}
+<h2>Set up your secure workspace in seconds.</h2>
+<p>Here is what happens the moment you create your account.</p>
+<ol class="auth-steps">
+  <li>
+    <span class="step-num">1</span>
+    <div><strong>Your password is hashed</strong><span>Argon2id, so the password itself is never stored</span></div>
+  </li>
+  <li>
+    <span class="step-num">2</span>
+    <div><strong>A personal key pair is generated</strong><span>RSA-3072, created just for you</span></div>
+  </li>
+  <li>
+    <span class="step-num">3</span>
+    <div><strong>Your private key is locked</strong><span>Encrypted with AES-256-GCM under a key derived from your password</span></div>
+  </li>
+  <li>
+    <span class="step-num">4</span>
+    <div><strong>You decide who gets access</strong><span>Only you and the people you share with can open your files</span></div>
+  </li>
+</ol>
+{% endblock %}
+
+{% block card_header %}
+<h1>Create your account</h1>
+<p class="auth-sub">It only takes a minute. No email required.</p>
+{% endblock %}
+
+{% block card %}
+<form method="post" class="auth-form" id="register-form" data-auth-form novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="field">
+    <label for="username">Username</label>
+    <div class="input-wrap">
+      <svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <input id="username" name="username" type="text" required autocomplete="username"
+             autocapitalize="none" spellcheck="false" minlength="3" maxlength="32"
+             value="{{ request.form.get('username', '') }}" placeholder="Choose a username"
+             {% if not request.form.get('username') %}autofocus{% endif %}
+             data-required="Please choose a username."
+             data-pattern="^[A-Za-z0-9_.\-]{3,32}$"
+             data-pattern-msg="Use 3–32 characters: letters, digits, underscore, dot or hyphen."
+             aria-describedby="username-hint">
+    </div>
+    <p class="field-hint" id="username-hint">3–32 characters: letters, digits, <code>_</code> <code>.</code> <code>-</code></p>
+    <p class="field-error" hidden></p>
+  </div>
+
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      <svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <input id="password" name="password" type="password" required autocomplete="new-password"
+             placeholder="Create a strong password"
+             {% if request.form.get('username') %}autofocus{% endif %}
+             data-required="Please create a password." data-caps data-strength
+             aria-describedby="pw-rules">
+      {% include "_pw_toggle.html" %}
+    </div>
+    {% include "_caps_warning.html" %}
+
+    <div class="strength" data-strength-meter aria-live="polite">
+      <div class="strength-bar"><span></span><span></span><span></span><span></span></div>
+      <span class="strength-label" data-strength-label>Password strength</span>
+    </div>
+    <ul class="pw-rules" id="pw-rules">
+      <li data-rule="length">At least 10 characters</li>
+      <li data-rule="upper">An upper-case letter</li>
+      <li data-rule="lower">A lower-case letter</li>
+      <li data-rule="digit">A number</li>
+    </ul>
+    <p class="field-error" hidden></p>
+  </div>
+
+  <div class="field">
+    <label for="confirm">Confirm password</label>
+    <div class="input-wrap">
+      <svg class="input-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <input id="confirm" name="confirm" type="password" required autocomplete="new-password"
+             placeholder="Re-enter your password"
+             data-required="Please confirm your password." data-match="password"
+             data-match-msg="Passwords do not match.">
+      <span class="match-ok" data-match-ok hidden aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4.5 4.5L19 7"/></svg>
+      </span>
+    </div>
+    <p class="field-error" hidden></p>
+  </div>
+
+  <button type="submit" class="btn-primary">
+    <span class="btn-label">Create account</span>
+    <span class="btn-loading" aria-hidden="true"><span class="spinner"></span>Generating your encryption keys…</span>
+  </button>
+</form>
+
+<p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+
+<div class="auth-note auth-note-warn">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.01"/></svg>
+  <p><strong>Remember your password.</strong> It protects your private key. If you forget it, documents only you can open cannot be recovered. Not even an administrator can restore access.</p>
+</div>
+{% endblock %}

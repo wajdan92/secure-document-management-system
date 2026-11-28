@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{#- Shared two-panel layout for the sign-in and registration screens. -#}
+{% block head %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+  <script src="{{ url_for('static', filename='auth.js') }}" defer></script>
+{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+
+
+{% block body %}
+{% from "_macros.html" import logo %}
+<div class="auth">
+  <aside class="auth-side">
+    <div class="auth-brand">{{ logo() }}<span class="auth-brand-name">SecureDocs</span></div>
+    <div class="auth-pitch">{% block side %}{% endblock %}</div>
+    <p class="auth-side-foot">Secure Document Management System</p>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <div class="auth-brand auth-brand-mobile">{{ logo(20) }}<span class="auth-brand-name">SecureDocs</span></div>
+      {% block card_header %}{% endblock %}
+
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in msgs %}
+        <div class="auth-alert auth-alert-{{ cat }}" role="alert">
+          {% if cat == 'error' %}
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+          {% else %}
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+          {% endif %}
+          <span>{{ msg }}</span>
+        </div>
+        {% endfor %}
+      {% endwith %}
+
+      {% block card %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

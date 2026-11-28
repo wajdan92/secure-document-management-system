@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Audit verification{% endblock %}
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url_for('admin.audit_view') }}">{{ icon('arrow-left') }} Audit log</a>
+</nav>
+
+<section class="result-hero {{ 'result-ok' if ok else 'result-bad' }}">
+  <span class="result-icon">{{ icon('shield-check' if ok else 'shield-x') }}</span>
+  <div>
+    <h1>{{ 'Audit log is intact' if ok else 'Audit log tampering detected' }}</h1>
+    <p>{% if ok %}All {{ count }} entries verified. The HMAC-SHA-512 chain is unbroken and matches the external checkpoint, so no record has been changed or removed.
+       {% else %}{{ problems|length }} problem{{ 's' if problems|length != 1 }} found while checking {{ count }} entries. Someone modified or deleted audit records outside the application.{% endif %}</p>
+  </div>
+</section>
+
+{% if not ok %}
+<section class="panel">
+  <div class="panel-head"><h2>Problems found</h2></div>
+  <ul class="check-rows">
+    {% for p in problems %}
+    <li class="fail">
+      <span class="check-icon">{{ icon('x') }}</span>
+      <div><strong>{{ p }}</strong></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head"><h2>What was checked</h2></div>
+  <ul class="check-rows">
+    <li class="info"><span class="check-icon">{{ icon('hash') }}</span><div><strong>Every entry's HMAC</strong><span>Recomputed with the secret audit key, which is stored outside the database. Editing a record without the key breaks its HMAC.</span></div></li>
+    <li class="info"><span class="check-icon">{{ icon('link') }}</span><div><strong>Chain links and sequence numbers</strong><span>Each entry includes the previous entry's hash. Deleting or reordering records breaks the chain or leaves a gap.</span></div></li>
+    <li class="info"><span class="check-icon">{{ icon('shield') }}</span><div><strong>External checkpoint</strong><span>The latest entry is compared with a checkpoint file kept outside the database, so deleting the newest records is detected too.</span></div></li>
+  </ul>
+</section>
+{% endblock %}

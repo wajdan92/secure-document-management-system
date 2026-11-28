@@ -1,0 +1,115 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0 -- /Volumes/Work/IS Project Final/securedocs/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Volumes/Work/IS Project Final/securedocs
+collecting ... collected 9 items
+
+tests/test_security_scenarios.py::test_1_unauthorized_document_access 
+======================================================================
+SCENARIO 1: Unauthorized document access
+======================================================================
+alice uploaded salaries.txt -> 11a86fff-e06a-4c1f-b567-2bb9a63d48c4
+charlie GET /documents/11a86fff-e06a-4c1f-b567-2bb9a63d48c4              -> HTTP 404
+charlie GET /documents/11a86fff-e06a-4c1f-b567-2bb9a63d48c4/download     -> HTTP 404
+charlie GET /documents/11a86fff-e06a-4c1f-b567-2bb9a63d48c4/verify       -> HTTP 404
+admin   GET /documents/<id>/download -> HTTP 404 (admin cannot read)
+audit: 4 ACCESS_DENIED records, e.g. charlie doc:11a86fff-e06a-4c1f-b567-2bb9a63d48c4 {"action": "view", "reason": "no permission"}
+PASSED
+tests/test_security_scenarios.py::test_2_identifier_manipulation 
+======================================================================
+SCENARIO 2: Identifier manipulation (IDOR)
+======================================================================
+bob legitimately opens his doc  3489cc30-832a-4331-98b3-a5eda5188442: HTTP 200
+bob GET  /documents/ed65d4ff-e1e7-45be-8fa1-1fbc2b360a09/download       -> HTTP 404
+bob POST /documents/ed65d4ff-e1e7-45be-8fa1-1fbc2b360a09/delete         -> HTTP 404
+bob POST /documents/ed65d4ff-e1e7-45be-8fa1-1fbc2b360a09/share          -> HTTP 404
+bob POST /documents/ed65d4ff-e1e7-45be-8fa1-1fbc2b360a09/update         -> HTTP 404
+existing-but-forbidden id: 404; random id: 404; bodies identical: True
+alice's document unchanged; only alice holds a permission on it
+PASSED
+tests/test_security_scenarios.py::test_3_storage_exposure 
+======================================================================
+SCENARIO 3: Storage + database exposure (attacker copies the files)
+======================================================================
+attacker obtains storage dir (1 blob) and the database file (65536 bytes), but NOT the key directory or any password
+blob 737ed07739dce22e6f6595f662d7089b.bin: first 32 bytes = 59c4af234c951cf220c99ae4e357964cd5e0fc42bfe32da53dbb65fff9225432
+CANNOT learn: document contents, filenames (encrypted), passwords (Argon2id),
+              private keys (AES-GCM under password-derived key), DEKs (RSA-OAEP wrapped)
+password_hash: $argon2id$v=19$m=65536,t=3,p=4$uzEPo70hF...
+guess 'password123' to unlock alice's private key -> success=False
+CAN learn (metadata): usernames, doc id, owner_id=2, size=70 bytes, timestamps, version, who-shares-with-whom=[(2, 'owner'), (3, 'viewer')]
+PASSED
+tests/test_security_scenarios.py::test_4_document_modification 
+======================================================================
+SCENARIO 4: Stored document modified outside the application
+======================================================================
+attacker flipped 1 bit in the stored blob
+alice download -> HTTP 409 (download blocked)
+  ✖ SHA-512 of stored blob matches recorded hash
+  ✖ AES-256-GCM authentication tag verifies
+attacker also rewrote blob_sha512 in the DB to match the modified blob
+  ✖ RSA-PSS signature of last writer is valid  (attacker has no private key to re-sign)
+admin integrity scan -> TAMPERED
+audit: 1 INTEGRITY_FAILURE record(s)
+PASSED
+tests/test_security_scenarios.py::test_5_privilege_misuse 
+======================================================================
+SCENARIO 5: Privilege misuse (operation beyond assigned permission)
+======================================================================
+bob (viewer) can download: HTTP 200
+bob's page shows no update/share/revoke/delete forms (UI matches the policy)
+bob (viewer) POST update  -> HTTP 403
+bob (viewer) POST share   -> HTTP 403
+bob (viewer) POST revoke  -> HTTP 403
+bob (viewer) POST delete  -> HTTP 403
+charlie (editor) update -> HTTP 302 (allowed)
+charlie (editor) share   -> HTTP 403
+charlie (editor) delete  -> HTTP 403
+bob GET /admin/users       -> HTTP 403
+bob GET /admin/audit       -> HTTP 403
+bob GET /admin/integrity   -> HTTP 403
+register with role=admin in form -> created role 'user'
+POST without CSRF token -> HTTP 400
+audit: 9 PRIVILEGE_DENIED records
+PASSED
+tests/test_security_scenarios.py::test_6_permission_revocation 
+======================================================================
+SCENARIO 6: Access after permission revocation
+======================================================================
+bob downloads while authorised: HTTP 200 (bob now has a local copy)
+alice revokes bob
+bob GET /documents/60f2276b-4b4b-4b18-845d-74569aebf5db              -> HTTP 404
+bob GET /documents/60f2276b-4b4b-4b18-845d-74569aebf5db/download     -> HTTP 404
+bob's wrapped key rows remaining: 0
+bob's previously captured DEK decrypts the stored document after revocation: False  (key rotated, now v2)
+LIMITATION: the copy bob downloaded before revocation cannot be recalled.
+charlie with an expired share -> HTTP 404
+PASSED
+tests/test_security_scenarios.py::test_7_audit_tampering 
+======================================================================
+SCENARIO 7: Audit record tampering
+======================================================================
+baseline: audit chain verifies
+UPDATE audit_log SET actor_name='bob' WHERE a... -> blocked: audit_log is append-only
+DELETE FROM audit_log WHERE action='ACCESS_DE... -> blocked: audit_log is append-only
+attacker dropped triggers and changed entry #4 actor charlie -> bob
+verify -> TAMPERING DETECTED: entry #4 contents modified (HMAC mismatch)
+deleted entry #4 -> verify reports 'Gap in sequence ... records deleted'
+deleted the most recent records -> Checkpoint mismatch: checkpoint says last entry is #8, log ends at #2 (tail truncated or replaced)
+PASSED
+tests/test_security_scenarios.py::test_functional_happy_path 
+======================================================================
+FUNCTIONAL: register, login, upload, share, edit, verify, delete
+======================================================================
+all functional steps passed; delete removed blob and all wrapped keys
+PASSED
+tests/test_security_scenarios.py::test_login_lockout_and_no_secrets_in_logs 
+======================================================================
+AUTH: brute-force lockout and log hygiene
+======================================================================
+6 wrong passwords for bob -> [401, 401, 401, 401, 401, 429]
+correct password while locked -> HTTP 429
+no passwords appear anywhere in the audit log
+PASSED
+
+============================== 9 passed in 21.84s ==============================

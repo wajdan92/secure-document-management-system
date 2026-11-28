@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Integrity check{% endblock %}
+{% set explain = {
+  'Encrypted blob present in storage': 'The encrypted file exists in the storage directory.',
+  'SHA-512 of stored blob matches recorded hash': 'The fingerprint of the stored file is identical to the one recorded when it was saved.',
+  'RSA-PSS signature of last writer is valid': "The recorded fingerprint was signed with the last writer's private key and the signature verifies with their public key.",
+  'AES-256-GCM authentication tag verifies': 'Decryption succeeded and the authentication tag proves the ciphertext was not altered.',
+} %}
+{% set explain_fail = {
+  'Encrypted blob present in storage': 'The encrypted file is missing from the storage directory - it was deleted or moved.',
+  'SHA-512 of stored blob matches recorded hash': 'The stored file no longer matches the fingerprint recorded when it was saved, so its bytes were changed.',
+  'RSA-PSS signature of last writer is valid': 'The recorded fingerprint does not match the signature, so the database record was changed by someone without the private key.',
+  'AES-256-GCM authentication tag verifies': 'Decryption was refused: the authentication tag shows the ciphertext was altered.',
+} %}
+
+{% block content %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="{{ url_for('docs.detail', doc_id=doc.id) }}">{{ icon('arrow-left') }} Back to {{ name }}</a>
+</nav>
+
+<section class="result-hero {{ 'result-ok' if ok else 'result-bad' }}">
+  <span class="result-icon">{{ icon('shield-check' if ok else 'shield-x') }}</span>
+  <div>
+    <h1>{{ 'Document is intact' if ok else 'Tampering detected' }}</h1>
+    <p>{% if ok %}<strong>{{ name }}</strong> has not been modified since version {{ doc.version }} was signed. All checks passed.
+       {% else %}The stored copy of <strong>{{ name }}</strong> was modified outside the application. Downloading is blocked and this event has been logged for the administrator.{% endif %}</p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Checks performed</h2><p>Document {{ doc.id }} · version {{ doc.version }} · checked just now</p></div>
+  <ul class="check-rows">
+    {% for label, passed in checks %}
+    <li class="{{ 'pass' if passed else 'fail' }}">
+      <span class="check-icon">{{ icon('check' if passed else 'x') }}</span>
+      <div>
+        <strong>{{ label }}</strong>
+        <span>{{ (explain if passed else explain_fail).get(label, '') }}</span>
+      </div>
+      <span class="pill {{ 'pill-green' if passed else 'pill-red' }}">{{ 'Passed' if passed else 'Failed' }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<div class="page-actions">
+  <a class="btn btn-ghost" href="{{ url_for('docs.detail', doc_id=doc.id) }}">Back to document</a>
+  {% if ok %}<a class="btn btn-primary" href="{{ url_for('docs.download', doc_id=doc.id) }}">{{ icon('download') }} Download</a>{% endif %}
+</div>
+{% endblock %}

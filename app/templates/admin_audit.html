@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p>Every security-relevant action, protected by an HMAC-SHA-512 hash chain. Showing the latest {{ entries|length }} entries.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('admin.audit_verify') }}">{{ icon('shield-check') }} Verify hash chain</a>
+</div>
+
+{% if suspicious %}
+<section class="panel alert-panel">
+  <div class="panel-head">
+    <h2>{{ icon('alert') }} Suspicious activity in the last 24 hours</h2>
+    <p>Users with denied or failed actions. Many denials in a short time can mean someone is probing for documents or guessing passwords.</p>
+  </div>
+  <div class="suspect-grid">
+    {% for s in suspicious %}
+    <a class="suspect {{ 'suspect-high' if s.n >= 3 }}" href="{{ url_for('admin.audit_view', actor_name=s.actor_name or '') }}">
+      <span class="avatar {{ 'avatar-red' if s.n >= 3 else 'avatar-gray' }}" aria-hidden="true">{{ (s.actor_name or '?')[:1]|upper }}</span>
+      <span class="suspect-body">
+        <strong>{{ s.actor_name or '(unknown user)' }}</strong>
+        <span class="suspect-tags">
+          {% if s.access_denied %}<span>{{ s.access_denied }} access denied</span>{% endif %}
+          {% if s.priv_denied %}<span>{{ s.priv_denied }} privilege denied</span>{% endif %}
+          {% if s.failed_logins %}<span>{{ s.failed_logins }} failed login{{ 's' if s.failed_logins != 1 }}</span>{% endif %}
+          {% if s.integrity %}<span>{{ s.integrity }} integrity failure{{ 's' if s.integrity != 1 }}</span>{% endif %}
+        </span>
+      </span>
+      <span class="suspect-count">{{ s.n }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <span class="filter-label">{{ icon('filter') }} Filter</span>
+    <select class="form-input" name="action" aria-label="Action">
+      <option value="">All actions</option>
+      {% for a in actions %}<option {{ 'selected' if args.get('action') == a }}>{{ a }}</option>{% endfor %}
+    </select>
+    <select class="form-input" name="outcome" aria-label="Outcome">
+      <option value="">All outcomes</option>
+      {% for o in ['success','failure','denied'] %}<option value="{{ o }}" {{ 'selected' if args.get('outcome') == o }}>{{ o|capitalize }}</option>{% endfor %}
+    </select>
+    <input class="form-input" name="actor_name" placeholder="Username" value="{{ args.get('actor_name','') }}" aria-label="Username">
+    <button class="btn btn-ghost">Apply</button>
+    {% if args.get('action') or args.get('outcome') or args.get('actor_name') %}
+    <a class="btn btn-link" href="{{ url_for('admin.audit_view') }}">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if entries %}
+  <div class="table-scroll">
+  <table class="data-table audit-table">
+    <thead><tr><th class="num">#</th><th>Time</th><th>User</th><th>Action</th><th>Outcome</th><th>Target</th><th>Details</th><th>IP</th><th>Chain hash</th></tr></thead>
+    <tbody>
+    {% for e in entries %}
+      <tr class="{{ 'row-alert' if e.outcome != 'success' }}">
+        <td class="num mono">{{ e.seq }}</td>
+        <td class="nowrap" title="{{ e.ts|dt }}">{{ e.ts|dt }}</td>
+        <td class="nowrap">{{ e.actor_name or '—' }}</td>
+        <td><span class="action-tag">{{ e.action }}</span></td>
+        <td><span class="status status-{{ {'success':'green','denied':'red','failure':'amber'}.get(e.outcome, 'gray') }}">{{ e.outcome|capitalize }}</span></td>
+        <td class="mono small trunc" title="{{ e.target or '' }}">{{ e.target or '' }}</td>
+        <td class="details"><span class="kv-chips">{% for k, v in e.details|details %}<span class="kv-chip" title="{{ k }}: {{ v }}">{% if k %}<b>{{ k }}</b>{% endif %}{{ v }}</span>{% endfor %}</span></td>
+        <td class="mono small nowrap">{{ e.ip or '' }}</td>
+        <td class="mono small nowrap muted" title="{{ e.entry_hash }}">{{ e.entry_hash[:12] }}…</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty-icon">{{ icon('list') }}</span><h3>No matching entries</h3><p>Try clearing the filters.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

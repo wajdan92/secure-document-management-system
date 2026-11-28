@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="error-page">
+  <span class="error-icon {{ 'error-icon-red' if code in (403, 409) else '' }}">
+    {{ icon({403: 'ban', 404: 'file', 409: 'shield-x', 413: 'upload'}.get(code, 'alert')) }}
+  </span>
+  <p class="error-code">Error {{ code }}</p>
+  <h1>
+    {% if code == 404 %}Document not found
+    {% elif code == 403 %}You don't have permission
+    {% elif code == 409 %}Action blocked
+    {% elif code == 413 %}File too large
+    {% else %}{{ title }}{% endif %}
+  </h1>
+  <p class="error-text">
+    {% if code == 404 %}This document does not exist, or you do not have access to it. For security, both cases look the same.
+    {% elif message %}{{ message }}
+    {% elif code == 413 %}The upload limit is 20 MB.
+    {% else %}The request could not be completed.{% endif %}
+  </p>
+  {% if code in (403, 404) %}<p class="error-note">{{ icon('list') }} This attempt has been recorded in the audit log.</p>{% endif %}
+  <a class="btn btn-primary" href="{{ url_for('docs.dashboard') }}">{{ icon('arrow-left') }} Back to documents</a>
+</section>
+{% endblock %}

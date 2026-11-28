@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# runtime data: database, encrypted blobs and SERVER KEYS - never commit
+instance/
+.DS_Store

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Users</h1>
+    <p>Manage accounts. Administrators cannot read document contents: they never receive a document key.</p>
+  </div>
+</div>
+
+<section class="stats stats-5" aria-label="Summary">
+  <div class="stat"><span class="stat-icon stat-blue">{{ icon('users') }}</span><div><span class="stat-value">{{ summary.total }}</span><span class="stat-label">Total accounts</span></div></div>
+  <div class="stat"><span class="stat-icon stat-green">{{ icon('check-circle') }}</span><div><span class="stat-value">{{ summary.active }}</span><span class="stat-label">Active</span></div></div>
+  <div class="stat"><span class="stat-icon stat-amber">{{ icon('lock') }}</span><div><span class="stat-value">{{ summary.locked }}</span><span class="stat-label">Locked out</span></div></div>
+  <div class="stat"><span class="stat-icon stat-red">{{ icon('ban') }}</span><div><span class="stat-value">{{ summary.disabled }}</span><span class="stat-label">Disabled</span></div></div>
+  <div class="stat"><span class="stat-icon stat-violet">{{ icon('shield') }}</span><div><span class="stat-value">{{ summary.admins }}</span><span class="stat-label">Administrators</span></div></div>
+</section>
+
+<section class="panel">
+  <div class="table-scroll">
+  <table class="data-table">
+    <thead><tr><th>User</th><th>Role</th><th>Status</th><th class="num">Documents</th><th class="num">Failed logins</th><th>Joined</th><th class="right"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td>
+          <span class="user-cell">
+            <span class="avatar" aria-hidden="true">{{ u.username[:1]|upper }}</span>
+            <span><strong>{{ u.username }}</strong>{% if u.id == g.user.id %} <span class="muted-inline">(you)</span>{% endif %}<span class="sub">ID {{ u.id }}</span></span>
+          </span>
+        </td>
+        <td><span class="pill {{ 'pill-orange' if u.role == 'admin' else 'pill-gray' }}">{{ 'Administrator' if u.role == 'admin' else 'Member' }}</span></td>
+        <td>
+          {% if not u.is_active %}<span class="status status-red">Disabled</span>
+          {% elif u.locked_until > now %}<span class="status status-amber">Locked until {{ u.locked_until|dt }}</span>
+          {% else %}<span class="status status-green">Active</span>{% endif %}
+        </td>
+        <td class="num">{{ u.doc_count }}</td>
+        <td class="num {{ 'text-red' if u.failed_logins >= 3 }}">{{ u.failed_logins }}</td>
+        <td title="{{ u.created_at|dt }}">{{ u.created_at|ago }}</td>
+        <td class="right">
+          {% if u.id != g.user.id %}
+          <form method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if u.is_active %}
+            <button class="btn btn-sm btn-danger-ghost">{{ icon('ban') }} Disable</button>
+            {% else %}
+            <button class="btn btn-sm btn-ghost">{{ icon('check') }} Enable</button>
+            {% endif %}
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<p class="footnote">{{ icon('shield') }} Disabling an account signs the user out immediately. Every change is written to the audit log.</p>
+{% endblock %}
