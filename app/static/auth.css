@@ -69,7 +69,7 @@ body.auth-page { background: #f6f7fb; }
 .auth-features strong { display: block; color: #eef2fb; font-size: 14px; font-weight: 600; }
 .auth-features li > div > span { display: block; font-size: 14px; color: #9aa3b2; margin-top: 2px; }
 
-.auth-side-foot { margin: 0; font-size: 12px; color: #6b7280; }
+.auth-side-foot { margin: 0; font-size: 12px; color: #9ca3af; }
 
 /* ---------- right form panel ---------- */
 .auth-main {

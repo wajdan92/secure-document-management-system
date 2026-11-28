@@ -11,6 +11,7 @@
   {% block head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">Skip to main content</a>
 {% block body %}
 {% from "_macros.html" import logo %}
 {% set ep = request.endpoint or '' %}
@@ -52,7 +53,7 @@
     {% endif %}
   </div>
 </header>
-<main class="app-main">
+<main class="app-main" id="main" tabindex="-1">
   {% with msgs = get_flashed_messages(with_categories=true) %}
     {% for cat, msg in msgs %}
     <div class="notice notice-{{ cat }}" role="{{ 'alert' if cat == 'error' else 'status' }}">

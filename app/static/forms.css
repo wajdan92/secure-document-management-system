@@ -79,7 +79,7 @@
 .strength { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .strength-bar { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .strength-bar span { height: 5px; border-radius: 3px; background: #e4e7ec; transition: background 0.2s; }
-.strength-label { min-width: 118px; text-align: right; font-size: 12px; font-weight: 600; color: #98a2b3; }
+.strength-label { min-width: 118px; text-align: right; font-size: 12px; font-weight: 600; color: #667085; }
 .strength.lvl-1 .strength-bar span:nth-child(-n+1) { background: #f04438; }
 .strength.lvl-2 .strength-bar span:nth-child(-n+2) { background: #f79009; }
 .strength.lvl-3 .strength-bar span:nth-child(-n+3) { background: #eaaa08; }

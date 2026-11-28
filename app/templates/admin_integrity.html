@@ -14,7 +14,7 @@
 <section class="result-hero {{ 'result-ok' if not bad else 'result-bad' }}">
   <span class="result-icon">{{ icon('shield-check' if not bad else 'shield-x') }}</span>
   <div>
-    <h1>{% if not results %}No documents stored yet{% elif not bad %}All {{ results|length }} documents are intact{% else %}{{ bad|length }} of {{ results|length }} documents failed the check{% endif %}</h1>
+    <h2>{% if not results %}No documents stored yet{% elif not bad %}All {{ results|length }} documents are intact{% else %}{{ bad|length }} of {{ results|length }} documents failed the check{% endif %}</h2>
     <p>{% if bad %}The files below were modified outside the application. Their owners cannot download them until they are restored from backup.{% else %}No stored file has been changed outside the application.{% endif %}</p>
   </div>
 </section>
