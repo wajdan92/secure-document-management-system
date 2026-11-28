@@ -13,7 +13,7 @@ code.hash { word-break: break-all; font-size: 0.8em; }
 .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
           padding: 12px 24px; background: #111a2e; color: #fff; }
 .topbar a { color: #dbe4ff; text-decoration: none; }
-.topbar .brand { font-weight: 700; font-size: 18px; color: #fff; }
+.topbar .brand { font-weight: 600; font-size: 18px; color: #fff; }
 .topbar nav { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .topbar .who { color: #fff; }
 button.link { background: none; border: 0; color: #dbe4ff; cursor: pointer; padding: 0; font: inherit; }

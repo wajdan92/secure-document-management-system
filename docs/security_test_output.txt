@@ -8,22 +8,22 @@ tests/test_security_scenarios.py::test_1_unauthorized_document_access
 ======================================================================
 SCENARIO 1: Unauthorized document access
 ======================================================================
-alice uploaded salaries.txt -> 11a86fff-e06a-4c1f-b567-2bb9a63d48c4
-charlie GET /documents/11a86fff-e06a-4c1f-b567-2bb9a63d48c4              -> HTTP 404
-charlie GET /documents/11a86fff-e06a-4c1f-b567-2bb9a63d48c4/download     -> HTTP 404
-charlie GET /documents/11a86fff-e06a-4c1f-b567-2bb9a63d48c4/verify       -> HTTP 404
+alice uploaded salaries.txt -> bea2abd2-d563-405f-8d71-cbfd52bf761a
+charlie GET /documents/bea2abd2-d563-405f-8d71-cbfd52bf761a              -> HTTP 404
+charlie GET /documents/bea2abd2-d563-405f-8d71-cbfd52bf761a/download     -> HTTP 404
+charlie GET /documents/bea2abd2-d563-405f-8d71-cbfd52bf761a/verify       -> HTTP 404
 admin   GET /documents/<id>/download -> HTTP 404 (admin cannot read)
-audit: 4 ACCESS_DENIED records, e.g. charlie doc:11a86fff-e06a-4c1f-b567-2bb9a63d48c4 {"action": "view", "reason": "no permission"}
+audit: 4 ACCESS_DENIED records, e.g. charlie doc:bea2abd2-d563-405f-8d71-cbfd52bf761a {"action": "view", "reason": "no permission"}
 PASSED
 tests/test_security_scenarios.py::test_2_identifier_manipulation 
 ======================================================================
 SCENARIO 2: Identifier manipulation (IDOR)
 ======================================================================
-bob legitimately opens his doc  3489cc30-832a-4331-98b3-a5eda5188442: HTTP 200
-bob GET  /documents/ed65d4ff-e1e7-45be-8fa1-1fbc2b360a09/download       -> HTTP 404
-bob POST /documents/ed65d4ff-e1e7-45be-8fa1-1fbc2b360a09/delete         -> HTTP 404
-bob POST /documents/ed65d4ff-e1e7-45be-8fa1-1fbc2b360a09/share          -> HTTP 404
-bob POST /documents/ed65d4ff-e1e7-45be-8fa1-1fbc2b360a09/update         -> HTTP 404
+bob legitimately opens his doc  e996a89d-822b-45e7-a72b-06cc38e65695: HTTP 200
+bob GET  /documents/3721e043-9596-419a-a7b4-d9532db74c18/download       -> HTTP 404
+bob POST /documents/3721e043-9596-419a-a7b4-d9532db74c18/delete         -> HTTP 404
+bob POST /documents/3721e043-9596-419a-a7b4-d9532db74c18/share          -> HTTP 404
+bob POST /documents/3721e043-9596-419a-a7b4-d9532db74c18/update         -> HTTP 404
 existing-but-forbidden id: 404; random id: 404; bodies identical: True
 alice's document unchanged; only alice holds a permission on it
 PASSED
@@ -32,10 +32,10 @@ tests/test_security_scenarios.py::test_3_storage_exposure
 SCENARIO 3: Storage + database exposure (attacker copies the files)
 ======================================================================
 attacker obtains storage dir (1 blob) and the database file (65536 bytes), but NOT the key directory or any password
-blob 737ed07739dce22e6f6595f662d7089b.bin: first 32 bytes = 59c4af234c951cf220c99ae4e357964cd5e0fc42bfe32da53dbb65fff9225432
+blob 4fc8c3e6eb93b6651e7ddd767b1bf01d.bin: first 32 bytes = 4862c04e0da0cffed51b073b3c8fa621bae65e851f48181479fdb7a434cbb647
 CANNOT learn: document contents, filenames (encrypted), passwords (Argon2id),
               private keys (AES-GCM under password-derived key), DEKs (RSA-OAEP wrapped)
-password_hash: $argon2id$v=19$m=65536,t=3,p=4$uzEPo70hF...
+password_hash: $argon2id$v=19$m=65536,t=3,p=4$Fg1N3Y5MP...
 guess 'password123' to unlock alice's private key -> success=False
 CAN learn (metadata): usernames, doc id, owner_id=2, size=70 bytes, timestamps, version, who-shares-with-whom=[(2, 'owner'), (3, 'viewer')]
 PASSED
@@ -78,8 +78,8 @@ SCENARIO 6: Access after permission revocation
 ======================================================================
 bob downloads while authorised: HTTP 200 (bob now has a local copy)
 alice revokes bob
-bob GET /documents/60f2276b-4b4b-4b18-845d-74569aebf5db              -> HTTP 404
-bob GET /documents/60f2276b-4b4b-4b18-845d-74569aebf5db/download     -> HTTP 404
+bob GET /documents/073caa29-46b6-4ef2-91fd-5684841e8ac3              -> HTTP 404
+bob GET /documents/073caa29-46b6-4ef2-91fd-5684841e8ac3/download     -> HTTP 404
 bob's wrapped key rows remaining: 0
 bob's previously captured DEK decrypts the stored document after revocation: False  (key rotated, now v2)
 LIMITATION: the copy bob downloaded before revocation cannot be recalled.
@@ -112,4 +112,4 @@ correct password while locked -> HTTP 429
 no passwords appear anywhere in the audit log
 PASSED
 
-============================== 9 passed in 21.84s ==============================
+============================== 9 passed in 25.94s ==============================

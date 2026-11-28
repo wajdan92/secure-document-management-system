@@ -1,24 +1,24 @@
 === STOLEN: instance/storage/*.bin ===
-76e074433d2deb155cfca35acb3c2e21.bin       84 bytes  first bytes: 4d92ce928214831cfb812cbfe42cb88723d2769ea86991c9  printable chars: 33%
-7d05e476e18dfbbb2fb42f9eea244cc3.bin       97 bytes  first bytes: 8c495ca028503f241427441027ae7e0218d80427cfe26154  printable chars: 42%
-d0568e5166063ef25b91ee20f3d94a31.bin  1200028 bytes  first bytes: eb0e03844a0be23dc83b370149cc98fc65cdfd69ab90f983  printable chars: 37%
+1ce38db5cdab912af5089a2755a05c23.bin       97 bytes  first bytes: 86561e29fe437e5363d2095c4a8fcff3424f855003590d02  printable chars: 39%
+46faf871aee93e8a77e6aad5195f3167.bin  1200028 bytes  first bytes: 00871211e281b5a6f41f06c1adf957bdd4dad484d5fefff8  printable chars: 37%
+65dbc6cc30ec4dd00dd45c4b11ee3afe.bin       84 bytes  first bytes: c79375cfa1fca9415d48c6005065d7061c375cd26d106f44  printable chars: 37%
 
 === STOLEN: users table ===
-#1 admin      admin hash=$argon2id$v=19$m=65536,t=3,p=4$GtkOaJR...  encrypted private key: 1808 bytes
-#2 alice      user  hash=$argon2id$v=19$m=65536,t=3,p=4$3JtjgoU...  encrypted private key: 1808 bytes
-#3 bob        user  hash=$argon2id$v=19$m=65536,t=3,p=4$0NNLqKg...  encrypted private key: 1810 bytes
-#4 charlie    user  hash=$argon2id$v=19$m=65536,t=3,p=4$bLUUmBC...  encrypted private key: 1809 bytes
+#1 admin      admin hash=$argon2id$v=19$m=65536,t=3,p=4$dvgXnMY...  encrypted private key: 1808 bytes
+#2 alice      user  hash=$argon2id$v=19$m=65536,t=3,p=4$rkaFY4W...  encrypted private key: 1808 bytes
+#3 bob        user  hash=$argon2id$v=19$m=65536,t=3,p=4$GH/fMUG...  encrypted private key: 1810 bytes
+#4 charlie    user  hash=$argon2id$v=19$m=65536,t=3,p=4$Huge+pf...  encrypted private key: 1810 bytes
 
 === STOLEN: documents table ===
-id=abd38f58-21ab-4a0c-afdc-6749a6ecdd30 owner=#2 size=69B v2 filename(ciphertext)=d352bde63a3d564f44dc0da57ab88211...
-id=affe720a-3bb2-4aa2-b3ff-d78aded3769b owner=#2 size=56B v1 filename(ciphertext)=c8b494bb468ac61a98449341ac84b202...
-id=ec94125d-6859-48de-869c-1d6c6d46b10c owner=#2 size=1200000B v1 filename(ciphertext)=bc7252b9eef7aeba9939fe9cee615b8b...
+id=4b8cdf39-cb73-4557-bbf2-4d9bb024f3b2 owner=#2 size=69B v2 filename(ciphertext)=588e26ee0bf03fe751f0650f4f107799...
+id=6565fc31-e10c-4771-b875-70997aab2119 owner=#2 size=56B v1 filename(ciphertext)=4695b468e56746e452d117d9f81c993c...
+id=a4822fa3-ab91-4037-8369-06e148c141a7 owner=#2 size=1200000B v1 filename(ciphertext)=5d8ad7feb13a9146c2c529be10edff70...
 
 === STOLEN: permissions (who can access what) ===
-doc abd38f58... user #2 -> owner
-doc abd38f58... user #4 -> editor
-doc affe720a... user #2 -> owner
-doc ec94125d... user #2 -> owner
+doc 4b8cdf39... user #2 -> owner
+doc 4b8cdf39... user #4 -> editor
+doc 6565fc31... user #2 -> owner
+doc a4822fa3... user #2 -> owner
 
 CONCLUSION: contents, filenames, passwords, private keys and document keys are
 unreadable. Metadata (usernames, sizes, timestamps, sharing graph) is visible.
